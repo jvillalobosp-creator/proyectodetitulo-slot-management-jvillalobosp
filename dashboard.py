@@ -111,9 +111,22 @@ if not conn:
     st.error("No se encontró la base de datos. Ejecuta 'python db_simulator.py' en otra terminal.")
     st.stop()
 
-# Leer datos en vivo
-df_andenes = pd.read_sql_query("SELECT * FROM Andenes", conn)
-df_camiones = pd.read_sql_query("SELECT * FROM Camiones", conn)
+# Leer datos en vivo con mecanismo de espera (para la nube)
+tablas_listas = False
+for _ in range(5):
+    try:
+        df_andenes = pd.read_sql_query("SELECT * FROM Andenes", conn)
+        df_camiones = pd.read_sql_query("SELECT * FROM Camiones", conn)
+        tablas_listas = True
+        break
+    except:
+        time.sleep(1)
+
+if not tablas_listas:
+    st.warning("⏳ Construyendo planta en la nube... Esto toma unos segundos. La página se recargará automáticamente.")
+    time.sleep(2)
+    st.rerun()
+
 try:
     df_agendamientos = pd.read_sql_query("SELECT * FROM Agendamientos", conn)
 except:
@@ -121,8 +134,9 @@ except:
 conn.close()
 
 if df_camiones.empty or df_andenes.empty:
-    st.warning("La base de datos está vacía. Asegúrate de que el simulador esté corriendo.")
-    st.stop()
+    st.warning("⏳ Ingresando primeros camiones al simulador... por favor espera un momento.")
+    time.sleep(2)
+    st.rerun()
 
 # Convertir fechas
 df_camiones['hora_llegada'] = pd.to_datetime(df_camiones['hora_llegada'])
